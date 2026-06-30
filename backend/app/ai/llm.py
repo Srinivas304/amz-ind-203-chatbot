@@ -8,7 +8,7 @@ Direct calls to OpenAI, Google, or Anthropic are not permitted.
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
 
-from app.core.config import settings
+from ..core.config import settings
 
 # LangChain LLM — use in LCEL chains
 llm = ChatOpenAI(

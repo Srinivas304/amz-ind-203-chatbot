@@ -6,12 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
-from app.api.deps import get_current_user
-from app.db.session import get_db
-from app.schemas.auth import UserCreate, UserLogin, UserResponse
-from app.schemas.chat import CurrentUser
-from app.services.auth_service import (
+from ..core.config import settings
+from .deps import get_current_user
+from ..db.session import get_db
+from ..schemas.auth import UserCreate, UserLogin, UserResponse
+from ..schemas.chat import CurrentUser
+from ..services.auth_service import (
     register_user,
     login_user,
     create_access_token,
@@ -117,13 +117,16 @@ async def me(
 ) -> UserResponse:
     """Return the authenticated user from the current cookie session."""
     try:
-        if not request.cookies.get("access_token"):
+        is_dev_override = settings.ENVIRONMENT == "development" and bool(settings.DEV_AUTH_OVERRIDE_EMAIL)
+        if not request.cookies.get("access_token") and not is_dev_override:
             raise HTTPException(
                 status_code=401,
                 detail={"error": "unauthorized", "message": "Authentication required"},
             )
         return await get_user_by_identity(current_user.id, current_user.email, db)
     except ValueError as e:
+        if settings.ENVIRONMENT == "development" and settings.DEV_AUTH_OVERRIDE_EMAIL:
+            return await get_or_create_google_user(current_user.email, db)
         raise HTTPException(
             status_code=401,
             detail={"error": "unauthorized", "message": str(e)},

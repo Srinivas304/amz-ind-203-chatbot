@@ -1,0 +1,433 @@
+{
+  "name": "AI Ticket Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "TicketManagement",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "Webhook_Trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        120,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "action",
+              "value": "={{ ($json.body && $json.body.action) || $json.action || \"\" }}",
+              "type": "string"
+            },
+            {
+              "name": "user_email",
+              "value": "={{ ($json.body && $json.body.user_email) || $json.user_email || \"\" }}",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "value": "={{ ($json.body && $json.body.message) || $json.message || \"\" }}",
+              "type": "string"
+            },
+            {
+              "name": "ticket_id",
+              "value": "={{ Number(($json.body && $json.body.ticket_id) || $json.ticket_id || 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "Normalize_Payload",
+      "name": "Normalize Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "operation": "equal",
+              "value2": "create"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "If_Create",
+      "name": "IF Create",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "operation": "equal",
+              "value2": "close"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "If_Close",
+      "name": "IF Close",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "complete",
+        "model": "gemini/gemini-2.5-flash",
+        "messages": {
+          "messageValues": [
+            {
+              "role": "system",
+              "content": "You are a support ticket classification assistant. Analyze the user's issue and return ONLY a valid JSON object with fields: category, priority, response. Category must be one of Authentication, Payment, Technical, General Inquiry, Other. Priority must be one of Low, Medium, High. Do not include any extra fields."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.message }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "Gemini_AI_Classifier",
+      "name": "Gemini AI Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        800,
+        140
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "litellm-proxy-credential-id",
+          "name": "LiteLLM Proxy"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO tickets (user_email, issue, category, priority, summary, response, status, assigned_team, created_at) VALUES ($1, $2, $3, $4, $5, $6, 'Open', CASE WHEN $4 = 'High' THEN 'L2 Incident Team' WHEN $4 = 'Medium' THEN 'Application Support' ELSE 'Helpdesk' END, NOW()) RETURNING ticket_id, category, priority, status;",
+        "additionalFields": {
+          "queryParams": "={{ [$json.user_email, $json.message, $json.category, $json.priority, $json.message.slice(0, 180), $json.response] }}"
+        }
+      },
+      "id": "Insert_Ticket",
+      "name": "Insert Row in Supabase",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1040,
+        140
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "supabase-postgres-credential-id",
+          "name": "Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.user_email }}",
+        "subject": "Ticket Created Successfully",
+        "message": "Hello,\n\nYour support ticket has been created successfully.\n\nTicket ID: {{ $json.ticket_id }}\nCategory: {{ $json.category }}\nPriority: {{ $json.priority }}\nStatus: {{ $json.status }}\n\nThanks,\nSupport Team",
+        "options": {}
+      },
+      "id": "Gmail_Create_Notice",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1260,
+        140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-credential-id",
+          "name": "Gmail Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ticket_id, user_email, status FROM tickets WHERE ticket_id = $1 LIMIT 1;",
+        "additionalFields": {
+          "queryParams": "={{ [$json.ticket_id] }}"
+        }
+      },
+      "id": "Select_Ticket",
+      "name": "Select Ticket",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        800,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "supabase-postgres-credential-id",
+          "name": "Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tickets SET status = 'Closed' WHERE ticket_id = $1 RETURNING ticket_id, user_email, status;",
+        "additionalFields": {
+          "queryParams": "={{ [$json.ticket_id] }}"
+        }
+      },
+      "id": "Update_Closed_Status",
+      "name": "Update Ticket Status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1040,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "supabase-postgres-credential-id",
+          "name": "Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.user_email }}",
+        "subject": "Ticket Closed Successfully",
+        "message": "Hello,\n\nYour support ticket has been closed successfully.\n\nTicket ID: {{ $json.ticket_id }}\nStatus: Closed\n\nThanks,\nSupport Team",
+        "options": {}
+      },
+      "id": "Gmail_Close_Notice",
+      "name": "Send Close Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1260,
+        420
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-credential-id",
+          "name": "Gmail Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "name": "message",
+              "value": "Ticket workflow completed",
+              "type": "string"
+            },
+            {
+              "name": "ticket_id",
+              "value": "={{ $json.ticket_id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "Response_from_API",
+      "name": "Response from API",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1480,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "Respond_to_Webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1700,
+        280
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Payload": {
+      "main": [
+        [
+          {
+            "node": "IF Create",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Create": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Gemini AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Insert Row in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Row in Supabase": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Response from API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Close": {
+      "main": [
+        [
+          {
+            "node": "Select Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Select Ticket": {
+      "main": [
+        [
+          {
+            "node": "Update Ticket Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Ticket Status": {
+      "main": [
+        [
+          {
+            "node": "Send Close Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Close Email": {
+      "main": [
+        [
+          {
+            "node": "Response from API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response from API": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

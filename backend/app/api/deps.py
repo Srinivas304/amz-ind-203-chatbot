@@ -1,9 +1,9 @@
 from fastapi import HTTPException, Request, status
 from jose import JWTError
 
-from app.core.config import settings
-from app.schemas.chat import CurrentUser
-from app.services.auth_service import verify_token
+from ..core.config import settings
+from ..schemas.chat import CurrentUser
+from ..services.auth_service import verify_token
 
 
 async def get_current_user(request: Request) -> CurrentUser:
@@ -11,6 +11,10 @@ async def get_current_user(request: Request) -> CurrentUser:
     Extract and verify JWT from httpOnly cookie.
     Falls back to LITELLM_USER_ID in development for testing.
     """
+    # Development-only hard override for local testing.
+    if settings.ENVIRONMENT == "development" and settings.DEV_AUTH_OVERRIDE_EMAIL:
+        return CurrentUser(email=settings.DEV_AUTH_OVERRIDE_EMAIL.strip().lower())
+
     # Try to get token from httpOnly cookie
     token = request.cookies.get("access_token")
     

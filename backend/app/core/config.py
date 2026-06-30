@@ -37,7 +37,31 @@ class Settings(BaseSettings):
     # ChromaDB
     CHROMA_PERSIST_DIR: str = "./chroma_db"
 
+    # ChromaDB Cloud (optional)
+    CHROMA_HOST: Optional[str] = None
+    CHROMA_API_KEY: Optional[str] = None
+    CHROMA_TENANT_ID: Optional[str] = None
+    CHROMA_DATABASE: Optional[str] = None
+
     # Google Sheets service account (JSON string or path)
+    GOOGLE_SERVICE_ACCOUNT_JSON: Optional[str] = None
+    GOOGLE_SHEET_ID: Optional[str] = None
+
+    # n8n webhook automation
+    N8N_WEBHOOK_URL: Optional[str] = None
+    N8N_CLOSED_TICKET_WEBHOOK_URL: Optional[str] = None
+    N8N_WEBHOOK_SECRET: Optional[str] = None
+    N8N_CREATE_DB_FALLBACK_ENABLED: bool = True
+
+    # SMTP email (for direct ticket notifications)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_FROM_NAME: str = "Amzur AI Support"
+
+    # Development-only auth override
+    DEV_AUTH_OVERRIDE_EMAIL: Optional[str] = None
     
     @property
     def get_database_url(self) -> str:
@@ -52,22 +76,43 @@ class Settings(BaseSettings):
         # Fallback to local SQLite for development
         db_path = self._BASE_DIR / "app.db"
         return f"sqlite+aiosqlite:///{db_path}"
-    GOOGLE_SERVICE_ACCOUNT_JSON: Optional[str] = None
-
     # File uploads
     MAX_UPLOAD_MB: int = 20
     UPLOAD_DIR: str = "./uploads"
     ALLOWED_MIME_TYPES: list[str] = [
+        # Images
         "image/jpeg",
         "image/png",
         "image/gif",
         "image/webp",
+        "image/svg+xml",
+        "image/heic",
+        "image/heif",
+        # Videos
         "video/mp4",
         "video/webm",
+        "video/quicktime",
+        "video/x-matroska",
+        "video/x-msvideo",
+        "video/avi",
+        "video/m4v",
+        # Documents
         "application/pdf",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "text/plain",
+        # Tables
         "text/csv",
+        # Code / text
+        "text/plain",
+        "text/x-python",
+        "text/javascript",
+        "text/typescript",
+        "text/x-c",
+        "text/x-c++",
+        "text/x-java-source",
+        "text/x-tex",
+        "text/markdown",
+        "application/x-python",
+        "application/javascript",
     ]
 
 

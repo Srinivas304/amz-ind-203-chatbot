@@ -1,5 +1,9 @@
-from app.models.user import User
-from app.models.chat_thread import ChatThread
-from app.models.message import Message
+from .user import User
+from .chat_thread import ChatThread
+from .message import Message
+from .attachment import Attachment
+from .pdf_document import PDFDocument
+from .tic_tac_toe import TicTacToeGame  # noqa: F401
+from .ticket import Ticket  # noqa: F401
 
-__all__ = ["User", "ChatThread", "Message"]
+__all__ = ["User", "ChatThread", "Message", "Attachment", "PDFDocument", "TicTacToeGame", "Ticket"]

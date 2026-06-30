@@ -1,7 +1,7 @@
 from typing import Literal
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ChatHistoryItem(BaseModel):
@@ -58,7 +58,18 @@ class UpdateThreadRequest(BaseModel):
     title: str = Field(min_length=1, max_length=255)
 
 
+ResponseMode = Literal["rag_context", "llm_content"]
+
+
 class SendMessageRequest(BaseModel):
     """Schema for sending a message."""
     thread_id: str
-    message: str = Field(min_length=1)
+    message: str = ""
+    attachment_ids: list[str] = Field(default_factory=list)
+    response_mode: ResponseMode = "llm_content"
+
+    @model_validator(mode="after")
+    def validate_message_or_attachment(self):
+        if not self.message.strip() and not self.attachment_ids:
+            raise ValueError("Either message or at least one attachment is required")
+        return self

@@ -1,17 +1,19 @@
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from app.ai.llm import llm
+from ..llm import llm
 
 chat_prompt = ChatPromptTemplate.from_messages(
     [
         (
             "system",
-            "You are a helpful assistant. Keep responses concise and accurate.",
+            """You are a helpful assistant. Keep responses concise and accurate.
+Follow any explicit format instruction in the user message exactly.
+Use conversation history for reference and user memory when it contains relevant facts.""",
         ),
         (
             "human",
-            "Conversation history:\n{history}\n\nUser message:\n{message}",
+            "User fact memory:\n{memory}\n\nConversation history:\n{history}\n\nUser message:\n{message}",
         ),
     ]
 )

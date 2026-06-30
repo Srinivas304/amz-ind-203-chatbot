@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Login } from '../components/auth/Login';
 import { ChatWindow } from '../components/chat/ChatWindow';
+import { DbSearchPanel } from '../components/db/DbSearchPanel';
 import { logout, getThreads, createThread, getCurrentUser, updateThread, deleteThread } from '../lib/api';
 import type { User, Thread } from '../types';
 
@@ -10,6 +11,7 @@ export default function ChatPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [isCreatingThread, setIsCreatingThread] = useState(false);
+  const [activeView, setActiveView] = useState<'chat' | 'db-search'>('chat');
 
   const { data: currentUserData, isLoading: isLoadingCurrentUser } = useQuery({
     queryKey: ['current-user'],
@@ -190,13 +192,72 @@ export default function ChatPage() {
 
       {/* Main Chat Area */}
       <main className="flex-1 flex flex-col bg-slate-100 p-4 md:p-6">
-        {selectedThread ? (
+        <div className="mb-3 flex items-center justify-end gap-2">
+          <a
+            href="/research-digest-agent"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+          >
+            Research Digest Agent ↗
+          </a>
+          <a
+            href="/mcp-research-agent"
+            className="rounded-md border border-violet-300 bg-white px-3 py-1.5 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-50"
+          >
+            MCP Research Agent ↗
+          </a>
+          <a
+            href="/csv-google-sheets-query-agent"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+          >
+            CSV / Sheets Agent ↗
+          </a>
+          <a
+            href="/ai-ticket-automation"
+            className="rounded-md border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold text-cyan-700 transition-colors hover:bg-cyan-50"
+          >
+            Ticket Automation ↗
+          </a>
+          <a
+            href="/tic-tac-toe-agent"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border border-blue-300 bg-white px-3 py-1.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50"
+          >
+            Tic Tac Toe ↗
+          </a>
+          <button
+            type="button"
+            onClick={() => setActiveView('chat')}
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+              activeView === 'chat' ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Chat
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('db-search')}
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+              activeView === 'db-search' ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            DB Serach
+          </button>
+        </div>
+
+        {activeView === 'db-search' ? (
+          <DbSearchPanel />
+        ) : selectedThread ? (
           <ChatWindow threadId={selectedThread.id} onMessagesSaved={async () => { await refetchThreads(); }} />
         ) : (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <div className="text-center">
-              <p className="text-slate-600 text-lg font-semibold mb-2">Select a thread or create a new one</p>
-              <p className="text-slate-500 text-sm">Click "+ New Chat" in the sidebar to start</p>
+              <p className="mb-2 text-lg font-semibold text-slate-600">Select a thread or create a new one</p>
+              <p className="text-sm text-slate-500">Click "+ New Chat" in the sidebar to start</p>
             </div>
           </div>
         )}

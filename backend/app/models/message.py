@@ -5,7 +5,7 @@ from sqlalchemy import String, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.user import Base
+from .user import Base
 
 
 class Message(Base):

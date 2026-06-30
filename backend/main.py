@@ -5,6 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
+from app.api.attachments import router as attachments_router
+from app.api.rag import router as rag_router
+from app.api.db_search import router as db_search_router
+from app.api.research_digest import router as research_digest_router
+from app.api.sheet_query import router as sheet_query_router
+from app.api.tic_tac_toe import router as tic_tac_toe_router
 from app.core.config import settings
 from app.db.session import engine
 from app.models.user import Base
@@ -29,6 +35,12 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(attachments_router, prefix="/api")
+app.include_router(rag_router, prefix="/api")
+app.include_router(db_search_router, prefix="/api")
+app.include_router(sheet_query_router, prefix="/api")
+app.include_router(research_digest_router, prefix="/api")
+app.include_router(tic_tac_toe_router, prefix="/api")
 
 
 @app.on_event("startup")

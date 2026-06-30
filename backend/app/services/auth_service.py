@@ -7,9 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from jose import JWTError, jwt
 
-from app.core.config import settings
-from app.models.user import User
-from app.schemas.auth import UserResponse
+from ..core.config import settings
+from ..models.user import User
+from ..schemas.auth import UserResponse
 
 
 # Password hashing context - use argon2 for new hashes, support bcrypt for backward compatibility
